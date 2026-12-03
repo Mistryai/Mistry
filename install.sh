@@ -50,7 +50,7 @@ mkdir -p "$MISTRY_BIN_DIR"
 
 if command -v uv >/dev/null 2>&1; then
   echo "Creating environment with uv..."
-  uv venv --python 3.12 "$VENV_DIR" 2>/dev/null || uv venv "$VENV_DIR"
+  uv venv --clear --python 3.12 "$VENV_DIR" 2>/dev/null || uv venv --clear "$VENV_DIR"
   uv pip install --python "$VENV_DIR/bin/python" --upgrade "$SRC_DIR"
 else
   echo "Creating environment with python3 venv..."
