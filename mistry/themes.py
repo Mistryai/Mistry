@@ -12,8 +12,26 @@ CONFIG_PATH = pathlib.Path.home() / ".config" / "mistry" / "config.json"
 
 THEME_PACK: list[tuple[str, str, Theme]] = [
     (
+        "dracula",
+        "Dracula (VS Code) (Default)",
+        Theme(
+            name="dracula",
+            primary="#bd93f9",
+            secondary="#ff79c6",
+            accent="#8be9fd",
+            foreground="#f8f8f2",
+            background="#282a36",
+            surface="#21222c",
+            panel="#343746",
+            success="#50fa7b",
+            warning="#f1fa8c",
+            error="#ff5555",
+            dark=True,
+        ),
+    ),
+    (
         "vscode-dark",
-        "VS Code Dark+ (Default Dark)",
+        "VS Code Dark+",
         Theme(
             name="vscode-dark",
             primary="#3b82f6",
@@ -31,7 +49,7 @@ THEME_PACK: list[tuple[str, str, Theme]] = [
     ),
     (
         "vscode-light",
-        "VS Code Light+ (Blueprint Light)",
+        "VS Code Light+",
         Theme(
             name="vscode-light",
             primary="#1d4ed8",
@@ -62,24 +80,6 @@ THEME_PACK: list[tuple[str, str, Theme]] = [
             success="#9ece6a",
             warning="#e0af68",
             error="#f7768e",
-            dark=True,
-        ),
-    ),
-    (
-        "dracula",
-        "Dracula (VS Code)",
-        Theme(
-            name="dracula",
-            primary="#bd93f9",
-            secondary="#ff79c6",
-            accent="#8be9fd",
-            foreground="#f8f8f2",
-            background="#282a36",
-            surface="#21222c",
-            panel="#343746",
-            success="#50fa7b",
-            warning="#f1fa8c",
-            error="#ff5555",
             dark=True,
         ),
     ),

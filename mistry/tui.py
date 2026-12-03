@@ -168,12 +168,15 @@ class MistryHeader(Static):
 
 
 class SidebarPanel(Static):
-    """Left engineering pipeline & hard-constraint status panel."""
+    """Left live-updating pipeline & hard-constraint status panel."""
 
     def render_status(
         self,
         *,
         active_stage: str,
+        pipeline_step: int,
+        running: bool,
+        frame: int,
         cycle: int,
         verdict: str,
         workdir: pathlib.Path,
@@ -181,20 +184,24 @@ class SidebarPanel(Static):
     ) -> None:
         t = Text()
         t.append("PIPELINE\n", style="bold dim")
-        stages = [
-            ("1. Corpus & Specs", "solver"),
-            ("2. Requirement Ledger", "solver"),
-            ("3. Canonical Build", "solver"),
-            ("4. Read-Back Verify", "solver"),
-            ("5. Reviewing Engineer", "judge"),
+        steps = [
+            "Discover & Scope",
+            "Plan & Analyze",
+            "Build & Execute",
+            "Verify & Test",
+            "Independent Audit",
         ]
-        for label, key in stages:
-            is_active = (key == "judge" and "judge" in active_stage) or (
-                key == "solver" and "solver" in active_stage
-            )
-            prefix = "▸ " if is_active else "  "
-            style = "bold cyan" if is_active else ""
-            t.append(f"{prefix}{label}\n", style=style)
+        spin = SPINNER_FRAMES[frame % len(SPINNER_FRAMES)]
+        for idx, label in enumerate(steps):
+            if verdict == "PASS" or (running and idx < pipeline_step) or (
+                not running and verdict != "PENDING" and idx < 4
+            ):
+                t.append(f" ✓ {label}\n", style="bold green")
+            elif running and idx == pipeline_step:
+                suffix = f" #{cycle}" if idx == 4 and cycle > 0 else ""
+                t.append(f" {spin} {label}{suffix}\n", style="bold cyan")
+            else:
+                t.append(f" ○ {label}\n", style="dim")
 
         t.append("\nHARD CONSTRAINTS\n", style="bold dim")
         if verdict == "PASS":
@@ -202,7 +209,7 @@ class SidebarPanel(Static):
         elif verdict == "FAIL":
             t.append(f" ▲ CYCLE #{cycle}: FAIL\n", style="bold red")
         elif cycle > 0:
-            t.append(f" ◌ AUDITING #{cycle}\n", style="bold cyan")
+            t.append(f" {spin} AUDITING #{cycle}\n", style="bold cyan")
         else:
             t.append(" ○ Pending audit\n", style="dim")
 
@@ -401,6 +408,7 @@ class MistryApp(App):
         self._cycle = 0
         self._verdict = "PENDING"
         self._active_stage = "idle"
+        self._pipeline_step = 0
         self._passed: Optional[bool] = None
         self._frame = 0
         self._has_started_log = False
@@ -434,7 +442,7 @@ class MistryApp(App):
             self.register_theme(theme_obj)
 
         saved = load_saved_theme()
-        self.theme = saved or "vscode-dark"
+        self.theme = saved or "dracula"
         self._sync_ui("READY")
         self.set_interval(0.14, self._on_tick)
 
@@ -454,6 +462,17 @@ class MistryApp(App):
             elapsed_sec=elapsed,
             last_tool=self._last_tool,
         )
+        if self._running:
+            self.query_one("#sidebar", SidebarPanel).render_status(
+                active_stage=self._active_stage,
+                pipeline_step=self._pipeline_step,
+                running=self._running,
+                frame=self._frame,
+                cycle=self._cycle,
+                verdict=self._verdict,
+                workdir=self.workdir,
+                auth_mode=self._auth_mode(),
+            )
         if not self._has_started_log:
             self.query_one("#welcome", WelcomeLogo).render_frame(
                 self._frame, self.workdir, self._auth_mode(), self.model
@@ -465,6 +484,9 @@ class MistryApp(App):
         )
         self.query_one("#sidebar", SidebarPanel).render_status(
             active_stage=self._active_stage,
+            pipeline_step=self._pipeline_step,
+            running=self._running,
+            frame=self._frame,
             cycle=self._cycle,
             verdict=self._verdict,
             workdir=self.workdir,
@@ -514,6 +536,7 @@ class MistryApp(App):
         self._last_tool = ""
         self._cancel_event = asyncio.Event()
         self._cycle = 0
+        self._pipeline_step = 0
         self._verdict = "PENDING"
         self._passed = None
         log = self.query_one("#log", RichLog)
@@ -526,10 +549,25 @@ class MistryApp(App):
             if ev.kind == "stage":
                 self._active_stage = ev.role
                 self._cycle = ev.cycle
+                if "judge" in ev.role:
+                    self._pipeline_step = 4
+                elif "solver-fix" in ev.role:
+                    self._pipeline_step = 3
+                else:
+                    self._pipeline_step = 0
                 log.write(f"\n=== [{ev.role}] {ev.message} ===")
                 self._sync_ui(f"RUNNING ({ev.role})")
             elif ev.kind == "tool":
                 self._last_tool = ev.message
+                low = ev.message.lower()
+                if "judge" in ev.role:
+                    self._pipeline_step = 4
+                elif any(k in low for k in ("verify", "pytest", "test", "check", "audit")):
+                    self._pipeline_step = max(self._pipeline_step, 3)
+                elif any(k in low for k in ("write", "edit", "zip", "build")):
+                    self._pipeline_step = max(self._pipeline_step, 2)
+                elif any(k in low for k in ("python", "calc", "plan", "model")):
+                    self._pipeline_step = max(self._pipeline_step, 1)
                 log.write(f"  [{ev.role}] {ev.message}")
                 self.query_one("#deliverables", DeliverablesBar).refresh_files(
                     self.workdir, self._passed
