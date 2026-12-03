@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mistry"
+version = "1.0.0"
+description = "Mistry 1.0 — The agent harness for engineering. Runs AI models, traces requirements, verifies hard constraints in real time, and delivers verified files."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "textual>=0.80.0",
+    "rich>=13.7.0",
+]
+
+[project.scripts]
+mistry = "mistry.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mistry*"]
+
+[tool.setuptools.package-data]
+mistry = ["bin/cli.js"]
