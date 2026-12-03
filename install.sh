@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Mistry 1.0 Installer
-# Usage (remote): curl -fsSL https://thecatgpt.com/install.sh | bash
+# Usage (remote): curl -fsSL https://raw.githubusercontent.com/Mistryai/Mistry/main/install.sh | bash
 # Usage (local):  bash install.sh
 set -euo pipefail
 
 MISTRY_HOME="${MISTRY_HOME:-$HOME/.local/share/mistry}"
 MISTRY_BIN_DIR="${MISTRY_BIN_DIR:-$HOME/.local/bin}"
-MISTRY_REPO_URL="${MISTRY_REPO_URL:-https://github.com/thecatgpt/mistry.git}"
+MISTRY_REPO_URL="${MISTRY_REPO_URL:-https://github.com/Mistryai/Mistry.git}"
 MISTRY_BRANCH="${MISTRY_BRANCH:-main}"
 
 echo "=========================================="

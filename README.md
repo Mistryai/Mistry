@@ -7,7 +7,7 @@ Mistry runs AI models on civil, structural, electrical, and mechanical engineeri
 ## Install
 
 ```bash
-curl -fsSL https://thecatgpt.com/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Mistryai/Mistry/main/install.sh | bash
 ```
 
 Or from a local checkout:
