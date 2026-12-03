@@ -401,7 +401,7 @@ class MistryApp(App):
         self.enable_judge = enable_judge
         self.ask_theme_on_start = ask_theme_on_start
         self._cancel_event: Optional[asyncio.Event] = None
-        self._running = False
+        self._task_running = False
         self._run_started_at = 0.0
         self._last_tool = ""
         self._total_cost = 0.0
@@ -454,19 +454,19 @@ class MistryApp(App):
 
     def _on_tick(self) -> None:
         self._frame += 1
-        elapsed = int(time.monotonic() - self._run_started_at) if self._running else 0
+        elapsed = int(time.monotonic() - self._run_started_at) if self._task_running else 0
         self.query_one("#ticker", LiveTicker).render_tick(
             frame=self._frame,
-            running=self._running,
+            running=self._task_running,
             active_stage=self._active_stage,
             elapsed_sec=elapsed,
             last_tool=self._last_tool,
         )
-        if self._running:
+        if self._task_running:
             self.query_one("#sidebar", SidebarPanel).render_status(
                 active_stage=self._active_stage,
                 pipeline_step=self._pipeline_step,
-                running=self._running,
+                running=self._task_running,
                 frame=self._frame,
                 cycle=self._cycle,
                 verdict=self._verdict,
@@ -485,7 +485,7 @@ class MistryApp(App):
         self.query_one("#sidebar", SidebarPanel).render_status(
             active_stage=self._active_stage,
             pipeline_step=self._pipeline_step,
-            running=self._running,
+            running=self._task_running,
             frame=self._frame,
             cycle=self._cycle,
             verdict=self._verdict,
@@ -501,7 +501,7 @@ class MistryApp(App):
             if chosen:
                 self.theme = chosen
                 save_theme(chosen)
-            self._sync_ui("RUNNING" if self._running else "READY")
+            self._sync_ui("RUNNING" if self._task_running else "READY")
 
         self.push_screen(ThemeModal(self.theme), _after_pick)
 
@@ -513,7 +513,7 @@ class MistryApp(App):
         if task.lower() in ("/theme", "theme"):
             self.action_choose_theme()
             return
-        if self._running:
+        if self._task_running:
             return
         self._start_task(task)
 
@@ -531,7 +531,7 @@ class MistryApp(App):
     @work(exclusive=True)
     async def _start_task(self, task: str) -> None:
         self._show_log_pane()
-        self._running = True
+        self._task_running = True
         self._run_started_at = time.monotonic()
         self._last_tool = ""
         self._cancel_event = asyncio.Event()
@@ -603,5 +603,5 @@ class MistryApp(App):
                 cancel_event=self._cancel_event,
             )
         finally:
-            self._running = False
+            self._task_running = False
             self._last_tool = ""
